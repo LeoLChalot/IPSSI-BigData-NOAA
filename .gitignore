@@ -1,0 +1,10 @@
+# données téléchargées (volumes docker, jamais versionnées)
+data/raw/
+*.dly
+*.tar.gz
+
+# artefacts locaux
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
