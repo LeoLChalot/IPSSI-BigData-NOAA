@@ -48,6 +48,14 @@ Dataset : **NOAA GHCN-Daily**, la base climatologique mondiale — **3 151 stati
 - **Météo temps réel** : carte live des 60 villes (auto-refresh 30 s), évolution par fenêtres de 10 min.
 - **HDFS & architecture** : volumétrie /raw, /results, /streaming en direct.
 
+## 6 bis. Météo × Énergie (3 min) — page « 🔌 Météo × Énergie (France) »
+
+- Expliquer l'enrichissement : **éCO2mix** (RTE, data.gouv.fr) déposé brut dans HDFS `/raw/energie`, puis joint par Spark à la météo GHCN des stations françaises (`spark/jobs/energie_batch.py`).
+- **Corrélation** : nuage conso vs température (forme en « crosse de hockey »), corrélation **-0,84**, carte de chaleur par saison (le signe s'inverse l'été à cause de la clim).
+- **Thermosensibilité** : ~**2 200 MW par °C** en hiver, à comparer aux ~2 400 MW/°C publiés par RTE.
+- **Modèle IA** (`spark/jobs/energie_ml.py`, Spark MLlib) : GBT avec R² 0,96 et MAPE 2,5 % sur la dernière année, jamais vue à l'entraînement ; courbe réel vs prédit.
+- **Simulateur** : bouger le curseur de température (« et si demain il faisait -5 °C en janvier ? ») ; **scénario ΔT** : rejouer 2025 à +2 °C → environ -14 TWh.
+
 ## 7. Jupyter (1 min) — http://localhost:8888 (token `bigdata`)
 
 - Ouvrir `01_analyse_climat_ghcn.ipynb` : le notebook se connecte au **cluster Spark** (`spark://spark-master:7077`) et lit **HDFS** — rejouer une cellule (ex: carte des tendances).
@@ -56,7 +64,8 @@ Dataset : **NOAA GHCN-Daily**, la base climatologique mondiale — **3 151 stati
 ## 8. Conclusion (1 min)
 
 - Exigences couvertes : HDFS (bruts + CSV), Spark (batch + streaming), Kafka (temps réel), > 2 Go, `init.sh` dans un conteneur Docker, `members.md`, `docker compose` unique, dashboard interactif.
-- Pistes : ML (prédiction de température — régression/ARIMA sur les séries station), plus de villes dans le flux, alertes Ecowatt-style sur les extrêmes.
+- Partie ML : modèle de consommation électrique en fonction de la météo (Spark MLlib), avec simulateur et scénarios.
+- Pistes : brancher le flux éCO2mix temps réel sur Kafka et le comparer aux prédictions du modèle avec la météo live ; prévision J+1 à partir des prévisions météo ; alertes de type Ecowatt.
 
 ## ❓ Questions probables du jury
 
