@@ -4,6 +4,7 @@ RUN pip install --no-cache-dir \
     streamlit==1.41.1 \
     pymongo==4.10.1 \
     plotly==5.24.1 \
+    numpy==2.2.1 \
     pandas==2.2.3 \
     requests==2.32.3 \
     streamlit-autorefresh==1.0.1
