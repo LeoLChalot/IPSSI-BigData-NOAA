@@ -30,13 +30,13 @@ def log(*a):
 
 ELEMENTS = ("TMAX", "TMIN", "PRCP", "SNOW", "TAVG")
 
-# ---------------------------------------------------------------- 1. lecture
+# --- 1. lecture
 t0 = time.time()
 raw = spark.read.text(f"{HDFS}/raw/dly/*.dly")
 n_files = len(raw.inputFiles())
 log(f"lecture de {n_files} fichiers bruts .dly dans HDFS")
 
-# ------------------------------------------------- 2. parsing format fixe
+# --- 2. parsing format fixe
 # .dly : ID(11) YEAR(4) MONTH(2) ELEMENT(4) puis 31 blocs de 8 car.
 #        bloc jour d : VALUE(5) MFLAG(1) QFLAG(1) SFLAG(1) -> col. 22+(d-1)*8
 parsed = (raw.select(F.col("value").alias("line"))
@@ -59,15 +59,15 @@ obs = (parsed.withColumn("drecs", days_expr)
        .withColumn("d", F.explode("drecs"))
        .where(F.col("d.v") != -9999)                      # -9999 = manquant
        .withColumn("date", F.make_date("year", "month", F.col("d.day")))
-       .where(F.col("date").isNotNull())                  # 31 fév. etc. -> null
+       .where(F.col("date").isNotNull())
        .withColumn("value",
                    F.when(F.col("element").isin("TMAX", "TMIN", "TAVG"),
-                          F.col("d.v") / 10.0)           # dixièmes de °C -> °C
+                          F.col("d.v") / 10.0)
                    .when(F.col("element") == "PRCP", F.col("d.v") / 10.0)  # mm
-                   .otherwise(F.col("d.v").cast("double")))                 # SNOW en mm
+                   .otherwise(F.col("d.v").cast("double")))
        .select("station", "date", "element", "value"))
 
-# ------------------------------------------------------- 3. référentiel stations
+# --- 3. référentiel stations
 st = (spark.read.text(f"{HDFS}/raw/meta/ghcnd-stations.txt")
       .select(F.col("value").alias("l"))
       .withColumn("station", F.substring("l", 1, 11))
@@ -75,7 +75,7 @@ st = (spark.read.text(f"{HDFS}/raw/meta/ghcnd-stations.txt")
       .withColumn("lon", F.substring("l", 22, 9).cast("double"))
       .withColumn("elev", F.substring("l", 32, 6).cast("double"))
       .withColumn("state", F.substring("l", 39, 2))
-      .withColumn("country", F.substring("l", 1, 2))   # préfixe FIPS de l'ID = pays
+      .withColumn("country", F.substring("l", 1, 2))   # préfixe FIPS de l'ID
       .withColumn("name", F.trim(F.substring("l", 44, 30)))
       .select("station", "lat", "lon", "elev", "state", "country", "name"))
 
@@ -85,7 +85,7 @@ countries = (spark.read.text(f"{HDFS}/raw/meta/ghcnd-countries.txt")
              .withColumn("country_name", F.trim(F.substring("l", 4, 200)))
              .select("code", "country_name"))
 
-# ------------------------------------------------- 4. couche gold (Parquet)
+# --- 4. couche gold (Parquet)
 gold = (obs.join(st, "station")
         .withColumn("year", F.year("date"))
         .withColumn("month", F.month("date")))
@@ -110,7 +110,7 @@ def save(df, name, mongo=True):
          .save())
 
 
-# ------------------------------------------------------ 5. agrégats annuels
+# --- 5. agrégats annuels
 tmax = (g.where("element='TMAX'")
         .groupBy("station", "country", "name", "lat", "lon", "year")
         .agg(F.avg("value").alias("tmax_moy"), F.count("*").alias("nb_jours")))
@@ -132,14 +132,14 @@ save(ann.groupBy("country", "year")
      .orderBy("country", "year"),
      "temp_annuelle_pays")
 
-# précipitations annuelles par pays (alias dédié pour le dashboard)
+# précipitations annuelles par pays
 save(ann.groupBy("country", "year")
      .agg(F.avg("prcp_cum").alias("prcp_moy_mm"),
           F.countDistinct("station").alias("nb_stations"))
      .orderBy("country", "year"),
      "precip_annuelle_pays")
 
-# ------------------------------------------------------------- 6. records
+# --- 6. records
 rec_tmax = (g.where("element='TMAX'").groupBy("station")
             .agg(F.max(F.struct(F.col("value").alias("v"), F.col("date").alias("d"))).alias("mx")))
 rec_tmin = (g.where("element='TMIN'").groupBy("station")
@@ -152,7 +152,7 @@ records = (rec_tmax.join(rec_tmin, "station").join(st, "station")
                    F.col("mn.d").alias("date_tmin_record")))
 save(records, "records_station")
 
-# ------------------------------------------------- 7. tendances (régression)
+# --- 7. tendances (régression)
 reg = (ann.groupBy("station", "country", "name", "lat", "lon")
        .agg(F.count("*").alias("nb_annees"),
             F.min("year").alias("annee_min"),
@@ -182,7 +182,7 @@ tendance_pays = (tendance_station.groupBy("country")
                          "pente_tmin_decennie", "nb_stations", "tmax_moy"))
 save(tendance_pays, "tendance_pays")
 
-# ------------------------------------------------------- 8. jours extrêmes
+# --- 8. jours extrêmes
 tx = (g.where("element='TMAX'").groupBy("station", "country", "year")
       .agg(F.sum(F.when(F.col("value") >= 35, 1).otherwise(0)).alias("jours_tmax_ge_35"),
            F.max("value").alias("tmax_max_annee")))
@@ -194,7 +194,7 @@ px = (g.where("element='PRCP'").groupBy("station", "year")
 save(tx.join(tm, ["station", "year"]).join(px, ["station", "year"], "left")
      .orderBy("station", "year"), "jours_extremes")
 
-# ------------------------------------------------------------ 9. saisonnalité
+# --- 9. saisonnalité
 saison = (g.where(F.col("element").isin("TMAX", "TMIN"))
          .groupBy("country", "month", "element").agg(F.avg("value").alias("v"))
          .groupBy("country", "month")
@@ -202,7 +202,7 @@ saison = (g.where(F.col("element").isin("TMAX", "TMIN"))
          .orderBy("country", "month"))
 save(saison, "saisonnalite_pays")
 
-# --------------------------------------------------------------- 10. résumé
+# --- 10. résumé
 # métriques calculées sur le sous-ensemble réellement chargé (gold),
 # taille brute = somme récursive de /raw dans HDFS
 jvm = spark._jvm
@@ -224,7 +224,7 @@ save(resume, "resume", mongo=True)
 log(f"BATCH TERMINÉ en {time.time()-t0:.0f}s — résultats dans "
     f"{HDFS}/results (CSV+Parquet) et MongoDB (db=ghcn)")
 
-# pose le flag /results/_BATCH_DONE dans HDFS (via le client Hadoop de Spark)
+# flag /results/_BATCH_DONE dans HDFS
 try:
     jvm = spark._jvm
     uri = jvm.java.net.URI.create(HDFS)

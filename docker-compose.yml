@@ -1,9 +1,7 @@
 # =============================================================================
 # Projet Big Data : Architecture distribuée Ingestion / Persistance / Traitement
-# Dataset : NOAA GHCN-Daily (climatologie mondiale, ~1069 stations, > 4 Go bruts)
-#          + flux temps réel Open-Meteo via Kafka
-# Stack   : HDFS (namenode + 2 datanodes) | Spark (master + worker) | Kafka (KRaft)
-#           | MongoDB + mongo-express | Jupyter (PySpark) | Dashboard Streamlit
+# Dataset : NOAA GHCN-Daily + flux temps réel Open-Meteo via Kafka
+# Stack   : HDFS | Spark | Kafka | MongoDB + mongo-express | Jupyter | Streamlit
 #
 # Lancement :  docker compose up -d
 # Arrêt     :  docker compose down
@@ -23,7 +21,7 @@ x-spark-common: &spark-common
   HDFS_CONF_dfs_replication: "2"
 
 services:
-  # ---------------------------------------------------------------- HDFS ----
+  # --- HDFS ----
   namenode:
     image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
     container_name: namenode
@@ -33,8 +31,8 @@ services:
       HDFS_CONF_dfs_namenode_http_address: 0.0.0.0:9870
       HDFS_NAMENODE_OPTS: -Xmx1024m
     ports:
-      - "9870:9870"   # NameNode UI + WebHDFS
-      - "8020:8020"   # HDFS RPC (fs.defaultFS)
+      - "9870:9870"   # NameNode UI
+      - "8020:8020"   # HDFS RPC
     volumes:
       - namenode-data:/hadoop/dfs/name
     deploy:
@@ -84,7 +82,7 @@ services:
         limits:
           memory: 900m
 
-  # --------------------------------------------------------------- Kafka ----
+  # --- Kafka ----
   kafka:
     image: apache/kafka:3.9.0
     container_name: kafka
@@ -117,7 +115,7 @@ services:
       retries: 30
       start_period: 15s
 
-  # --------------------------------------------------------------- MongoDB ---
+  # --- MongoDB ---
   mongo:
     image: mongo:7.0
     container_name: mongo
@@ -153,7 +151,7 @@ services:
         limits:
           memory: 300m
 
-  # ---------------------------------------------------------------- Spark ----
+  # --- Spark ---
   spark-master:
     image: bitnamilegacy/spark:3.5.0
     container_name: spark-master
@@ -190,7 +188,7 @@ services:
         limits:
           memory: 7200m
 
-  # ------------------------------------------- init : téléchargement + HDFS --
+  # --- init : téléchargement + HDFS --
   init:
     build:
       context: .
@@ -217,7 +215,7 @@ services:
         limits:
           memory: 700m
 
-  # -------------------------------------------------- Spark : job batch ------
+  # --- Spark : job batch ------
   spark-batch:
     image: bitnamilegacy/spark:3.5.0
     container_name: spark-batch
@@ -246,7 +244,7 @@ services:
         limits:
           memory: 1600m
 
-  # ------------------------------------------- Producteur Kafka (temps réel)
+  # --- Producteur Kafka
   producer:
     build:
       context: .
@@ -265,7 +263,7 @@ services:
         limits:
           memory: 300m
 
-  # --------------------------------------- Spark : streaming Kafka -> Mongo/HDFS
+  # --- Spark : streaming Kafka -> Mongo/HDFS
   spark-streaming:
     image: bitnamilegacy/spark:3.5.0
     container_name: spark-streaming
@@ -295,7 +293,7 @@ services:
         limits:
           memory: 1800m
 
-  # --------------------------------------------------------------- Jupyter --
+  # --- Jupyter --
   jupyter:
     image: jupyter/pyspark-notebook:spark-3.5.0
     container_name: jupyter
@@ -319,7 +317,7 @@ services:
         limits:
           memory: 2g
 
-  # ------------------------------------------------------- Dashboard web ----
+  # --- Dashboard web ----
   dashboard:
     build:
       context: .

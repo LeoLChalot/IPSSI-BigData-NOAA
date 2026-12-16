@@ -1,9 +1,3 @@
-# =============================================================================
-# Dashboard Streamlit — projet Big Data Climat
-#   - partie batch : MongoDB db `ghcn` (agrégats produits par le job Spark)
-#   - temps réel   : MongoDB db `meteo` (flux Kafka -> Spark Streaming)
-#   - volumétrie   : WebHDFS (namenode:9870)
-# =============================================================================
 import os
 
 import pandas as pd
@@ -76,7 +70,7 @@ def df(coll, db=ghcn, limit=0):
     return pd.DataFrame(list(cur))
 
 
-# ============================================================ barre latérale
+# === barre latérale
 st.sidebar.title("🌍 Big Data Climat")
 page = st.sidebar.radio("Navigation", [
     "🏠 Vue d'ensemble",
@@ -89,7 +83,7 @@ st.sidebar.caption(
     "NOAA GHCN-Daily (1763→2026) + Open-Meteo live\n\n"
     "HDFS · Spark · Kafka · MongoDB · Jupyter · Streamlit")
 
-# ============================================================ 1. vue d'ens.
+# === 1. vue d'ens.
 if page == "🏠 Vue d'ensemble":
     st.title("Architecture Big Data distribuée — Ingestion, Persistance, Traitement")
     res = df("resume")
@@ -123,7 +117,7 @@ if page == "🏠 Vue d'ensemble":
         ["MongoDB", "localhost:27017", "persistance agrégats + live"],
     ], columns=["Service", "URL", "Rôle"]), use_container_width=True)
 
-# ================================================== 2. climat historique
+# === 2. climat historique
 elif page == "📈 Climat historique (Spark batch)":
     st.title("📈 Analyse climatique historique — NOAA GHCN-Daily (traité par Spark)")
     st.caption("Agrégats produits par le job Spark batch (HDFS → Parquet/CSV → MongoDB `ghcn`)")
@@ -219,7 +213,7 @@ elif page == "📈 Climat historique (Spark batch)":
                           labels={"prcp_moy_mm": "mm", "year": "Année"})
             st.plotly_chart(fig, use_container_width=True)
 
-# ================================================== 3. temps réel Kafka
+# === 3. temps réel Kafka
 elif page == "⚡ Météo temps réel (Kafka)":
     st_autorefresh(interval=30000, key="live_refresh")
     st.title("⚡ Météo en temps réel — Kafka `meteo-live` → Spark Streaming → MongoDB")
@@ -264,7 +258,7 @@ elif page == "⚡ Météo temps réel (Kafka)":
                           labels={"value": "°C", "fenetre_debut": "fenêtre"})
             st.plotly_chart(fig, use_container_width=True)
 
-# ================================================== 4. HDFS & architecture
+# === 4. HDFS & architecture
 elif page == "🗄️ HDFS & architecture":
     st.title("🗄️ Stockage distribué HDFS & pipeline")
     c1, c2, c3 = st.columns(3)

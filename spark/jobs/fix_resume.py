@@ -1,4 +1,3 @@
-# Recalcule proprement la collection ghcn.resume (sous-ensemble réellement chargé).
 import os
 import time
 

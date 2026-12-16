@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 fetch_load.py — appelé par init.sh (conteneur `init`).
 
@@ -28,7 +27,6 @@ META_FILES = {
     "ghcnd-inventory.txt": f"{NOAA_BASE}/ghcnd-inventory.txt",
     "ghcnd-countries.txt": f"{NOAA_BASE}/ghcnd-countries.txt",
     "readme.txt": f"{NOAA_BASE}/readme.txt",
-    # fichier BINAIRE (PDF) : données non textuelles stockées aussi dans HDFS
     "GHCND_documentation.pdf":
         "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/doc/GHCND_documentation.pdf",
 }
@@ -45,7 +43,7 @@ def human(n: float) -> str:
     return f"{n:.2f} To"
 
 
-# ------------------------------------------------------------- WebHDFS REST
+# --- WebHDFS REST
 def hdfs_exists(remote_path: str) -> bool:
     try:
         r = requests.get(f"{WEBHDFS_URL}/webhdfs/v1{remote_path}?op=GETFILESTATUS",
@@ -59,7 +57,7 @@ def hdfs_put(remote_path: str, op: str, data=None, local_file: str = None):
     """PUT WebHDFS : le NameNode répond 307 -> Location sur le DataNode."""
     url = f"{WEBHDFS_URL}/webhdfs/v1{remote_path}?op={op}&overwrite=true"
     r = requests.put(url, allow_redirects=False, timeout=TIMEOUT)
-    r.raise_for_status()                      # 307 attendu
+    r.raise_for_status()
     loc = r.headers["Location"]
     if local_file:
         with open(local_file, "rb") as f:
@@ -83,7 +81,7 @@ def hdfs_write(remote: str, data: bytes):
     hdfs_put(remote, "CREATE", data=data)
 
 
-# ---------------------------------------------------------------- download
+# --- download
 def download(url: str, dest: str) -> int:
     """Télécharge url -> dest avec retry, retourne la taille en octets."""
     last_err = None
@@ -115,7 +113,7 @@ def main() -> int:
     os.makedirs(meta_dir, exist_ok=True)
     os.makedirs(dly_dir, exist_ok=True)
 
-    # ------------------------------------------------------------------ meta
+    # --- meta
     print(f"[1/4] Métadonnées NOAA -> {meta_dir}", flush=True)
     total = 0
     for name, url in META_FILES.items():
@@ -128,7 +126,7 @@ def main() -> int:
         total += size
         print(f"  {name}: {human(size)}", flush=True)
 
-    # ------------------------------------------------------- stations .dly
+    # --- stations .dly
     with open(STATIONS_FILE) as f:
         stations = [s.strip() for s in f if s.strip()]
     print(f"[2/4] {len(stations)} fichiers .dly bruts -> {dly_dir}", flush=True)
@@ -152,7 +150,7 @@ def main() -> int:
     print(f"[2/4] téléchargement terminé: {human(total)} en {time.time()-t0:.0f}s",
           flush=True)
 
-    # ---------------------------------------------------------- upload HDFS
+    # --- upload HDFS
     print(f"[3/4] Copie des fichiers BRUTS vers HDFS via WebHDFS ({WEBHDFS_URL})",
           flush=True)
     for d in ("/raw/dly", "/raw/meta", "/results", "/streaming", "/checkpoints"):
@@ -165,7 +163,7 @@ def main() -> int:
 
     def up_one(job):
         loc, rem = job
-        if hdfs_exists(rem):                 # idempotent : déjà dans HDFS
+        if hdfs_exists(rem):
             return os.path.getsize(loc)
         hdfs_upload(loc, rem)
         return os.path.getsize(loc)
@@ -182,7 +180,7 @@ def main() -> int:
     print(f"[3/4] upload HDFS terminé: {human(up)} en {time.time()-t0:.0f}s",
           flush=True)
 
-    # ------------------------------------------------------------- flag OK
+    # --- flag OK
     print("[4/4] Pose du flag /raw/_READY", flush=True)
     hdfs_write("/raw/_READY",
                f"ready at {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\n".encode())
