@@ -6,7 +6,7 @@
 
 ```bash
 docker compose up -d                 # tout démarre automatiquement
-docker compose logs -f init           # attendre "OK: 1069 stations ... dans HDFS /raw"
+docker compose logs -f init           # attendre "OK: 3151 stations ... dans HDFS /raw"
 docker compose logs -f spark-batch    # attendre "BATCH TERMINÉ" (~10-20 min)
 ```
 
@@ -15,7 +15,7 @@ Pré-ouvrir dans le navigateur : http://localhost:8501 (dashboard), http://local
 ## 1. Introduction (1 min)
 
 "Architecture Big Data distribuée complète : ingestion, persistance, traitement, insights.
-Dataset : **NOAA GHCN-Daily**, la base climatologique mondiale — **1 069 stations**, de **1814 à 2026**, **> 4 Go de fichiers bruts** (> 2 Go exigés), complétée par un flux **temps réel** météo de 60 villes via **Kafka**."
+Dataset : **NOAA GHCN-Daily**, la base climatologique mondiale — **3 151 stations**, de **1763 à 2026**, **> 2,3 Go de fichiers bruts** (> 2 Go exigés), complétée par un flux **temps réel** météo de 60 villes via **Kafka**."
 
 ## 2. Architecture (2 min) — montrer le schéma du README
 
@@ -25,7 +25,7 @@ Dataset : **NOAA GHCN-Daily**, la base climatologique mondiale — **1 069 stati
 ## 3. Ingestion & stockage distribué (2 min)
 
 - Montrer `init.sh` (script de récupération exécuté par le conteneur `init`) : télécharge les `.dly` bruts + métadonnées dans le **volume** `raw-data`, puis les copie **tels quels** dans **HDFS** via WebHDFS.
-- Montrer dans l'UI HDFS (http://localhost:9870) : `/raw/dly` (1 069 fichiers, ~4,4 Go, répliqués ×2), `/raw/meta`.
+- Montrer dans l'UI HDFS (http://localhost:9870) : `/raw/dly` (3 151 fichiers, ~2,3 Go, répliqués ×2), `/raw/meta`.
 - `docker compose logs init | tail` → taille téléchargée.
 
 ## 4. Traitement Spark batch (3 min)
@@ -43,8 +43,8 @@ Dataset : **NOAA GHCN-Daily**, la base climatologique mondiale — **1 069 stati
 
 ## 6. Dashboard — la démo (3 min) — http://localhost:8501
 
-- **Vue d'ensemble** : KPIs (stations, pays, ~centaines de millions d'observations, période, taille HDFS).
-- **Climat historique** : courbe de la température mondiale 1814→2026, top 20 des pays qui se réchauffent le plus, carte des stations, records de chaleur/froid, jours extrêmes, saisonnalité.
+- **Vue d'ensemble** : KPIs (stations, pays, ~191 millions d'observations, période, taille HDFS).
+- **Climat historique** : courbe de la température mondiale 1763→2026, top 20 des pays qui se réchauffent le plus, carte des stations, records de chaleur/froid, jours extrêmes, saisonnalité.
 - **Météo temps réel** : carte live des 60 villes (auto-refresh 30 s), évolution par fenêtres de 10 min.
 - **HDFS & architecture** : volumétrie /raw, /results, /streaming en direct.
 
@@ -60,7 +60,7 @@ Dataset : **NOAA GHCN-Daily**, la base climatologique mondiale — **1 069 stati
 
 ## ❓ Questions probables du jury
 
-- *Pourquoi GHCN-Daily ?* Base publique NOAA, volumétrie > 2 Go, historique long (1814), métadonnées riches (stations/pays), format fixe idéal pour démo Spark.
+- *Pourquoi GHCN-Daily ?* Base publique NOAA, volumétrie > 2 Go, historique long (1763), métadonnées riches (stations/pays), format fixe idéal pour démo Spark.
 - *Pourquoi Kafka en KRaft ?* Plus simple (sans ZooKeeper), moderne, suffisant en single-node pour la démo.
 - *Pourquoi MongoDB en plus de HDFS ?* HDFS = stockage distribué des bruts/résultats ; Mongo = persistance requêtable (JSON) pour le dashboard et le temps réel.
 - *La réplication HDFS ?* 2 DataNodes, `dfs.replication=2` (visible dans l'UI NameNode).

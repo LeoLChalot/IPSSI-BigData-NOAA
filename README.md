@@ -1,6 +1,6 @@
 # 🌍 Projet Big Data — Architecture distribuée : Ingestion, Persistance, Traitement et Insights
 
-**Dataset** : NOAA GHCN-Daily (climatologie mondiale) — 1 069 stations, 1814 → 2026, **> 4 Go de fichiers bruts** (`.dly`, format fixe), complété par un flux **temps réel** Open-Meteo (60 villes) ingéré via **Kafka**.
+**Dataset** : NOAA GHCN-Daily (climatologie mondiale) — 3 151 stations, 1763 → 2026, **> 2,3 Go de fichiers bruts** (`.dly`, format fixe), complété par un flux **temps réel** Open-Meteo (60 villes) ingéré via **Kafka**.
 
 ## 🚀 Lancement (tout est automatisé)
 
@@ -15,7 +15,7 @@ docker compose logs -f init spark-batch   # suivre la progression
 |---|---|---|
 | **Dashboard** (Streamlit) | http://localhost:8501 | tableau de bord interactif (batch + temps réel) |
 | **HDFS NameNode UI / WebHDFS** | http://localhost:9870 | stockage distribué (2 DataNodes, réplication ×2) |
-| **Spark Master UI** | http://localhost:8080 | cluster Spark (1 master, 1 worker 8 cœurs / 4 Go) |
+| **Spark Master UI** | http://localhost:8080 | cluster Spark (1 master, 1 worker 12 cœurs / 6 Go) |
 | **Jupyter** (PySpark) | http://localhost:8888 — token `bigdata` | notebooks d'analyse connectés au cluster |
 | **mongo-express** | http://localhost:8081 | explorateur MongoDB |
 | **Kafka** | localhost:9092 | broker KRaft, topic `meteo-live` (3 partitions) |
@@ -62,7 +62,7 @@ Arrêt : `docker compose down` (les données sont conservées dans les volumes ;
 ## 📊 Traitements Spark réalisés (batch)
 
 1. **Parsing** des fichiers `.dly` (format fixe) : découpe par colonnes, `explode` des 31 valeurs journalières, filtrage des manquants (`-9999`), conversion d'unités (dixièmes de °C/mm).
-2. **Couche gold** : Parquet partitionné par `element`/`year` dans HDFS (~centaines de millions d'observations).
+2. **Couche gold** : Parquet partitionné par `element`/`year` dans HDFS (~191 millions d'observations).
 3. **Agrégats** écrits en CSV (HDFS `/results/csv`) **et** dans MongoDB (`ghcn.*`) :
    - `temp_annuelle_pays` — températures moyennes annuelles par pays
    - `tendance_station` / `tendance_pays` — pente de régression linéaire (°C/décennie) = réchauffement
@@ -83,7 +83,7 @@ Arrêt : `docker compose down` (les données sont conservées dans les volumes ;
 | Besoin | Choix | Pourquoi |
 |---|---|---|
 | Stockage distribué des bruts | **HDFS** (NameNode + 2 DataNodes) | exigé par le sujet ; réplication ×2, WebHDFS pour l'upload |
-| Traitement distribué | **Spark** (standalone master/worker) | parsing + agrégations sur > 4 Go, Structured Streaming pour Kafka |
+| Traitement distribué | **Spark** (standalone master/worker) | parsing + agrégations sur > 2,3 Go, Structured Streaming pour Kafka |
 | Temps réel | **Kafka** (KRaft, sans ZooKeeper) | topic `meteo-live`, 3 partitions, conso par Spark |
 | Persistance requêtable | **MongoDB** (+ mongo-express) | agrégats batch + documents live, requêtés par le dashboard |
 | Exploration interactive | **Jupyter** (PySpark) | notebooks connectés au cluster Spark et à HDFS |
@@ -98,7 +98,7 @@ Arrêt : `docker compose down` (les données sont conservées dans les volumes ;
 ├── members.md                # membres du groupe
 ├── README.md / DEMO.md       # doc + scénario de présentation
 ├── Makefile                  # raccourcis (up, logs, clean, ...)
-├── data/stations.txt         # sélection des 1069 stations GHCN téléchargées
+├── data/stations.txt         # sélection des 3151 stations GHCN téléchargées
 ├── docker/                   # Dockerfiles (init, producer, dashboard)
 ├── producer/                 # producteur Kafka (Open-Meteo -> meteo-live)
 ├── spark/

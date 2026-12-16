@@ -86,7 +86,7 @@ page = st.sidebar.radio("Navigation", [
 ])
 st.sidebar.markdown("---")
 st.sidebar.caption(
-    "NOAA GHCN-Daily (1814→2026) + Open-Meteo live\n\n"
+    "NOAA GHCN-Daily (1763→2026) + Open-Meteo live\n\n"
     "HDFS · Spark · Kafka · MongoDB · Jupyter · Streamlit")
 
 # ============================================================ 1. vue d'ens.
@@ -104,7 +104,7 @@ if page == "🏠 Vue d'ensemble":
     st.markdown("""
     ### Schéma de l'architecture
     ```text
-    NOAA GHCN-Daily ──(init.sh, conteneur Docker)──▶ volume raw-data ──▶ HDFS /raw  (fichiers bruts .dly, > 4 Go)
+    NOAA GHCN-Daily ──(init.sh, conteneur Docker)──▶ volume raw-data ──▶ HDFS /raw  (fichiers bruts .dly, > 2,3 Go)
     Open-Meteo API ──(producteur Python)──────────▶ Kafka topic `meteo-live` (temps réel)
     HDFS /raw ──▶ Spark BATCH (spark-submit) ──▶ HDFS /results (Parquet + CSV) + MongoDB `ghcn.*`
     Kafka ──────▶ Spark STREAMING ──────────────▶ MongoDB `meteo.*` + HDFS /streaming
@@ -136,7 +136,7 @@ elif page == "📈 Climat historique (Spark batch)":
         if ann.empty:
             st.warning("Le job batch n'a pas encore tourné (ou Mongo est vide).")
         else:
-            monde = (ann.groupby("year")
+            monde = (ann.groupby("year", group_keys=False)
                      .apply(lambda d: pd.Series({
                          "tmax": (d["tmax_moy"] * d["nb_stations"]).sum() / d["nb_stations"].sum(),
                          "tmin": (d["tmin_moy"] * d["nb_stations"]).sum() / d["nb_stations"].sum()}))

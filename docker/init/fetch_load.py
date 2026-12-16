@@ -28,6 +28,9 @@ META_FILES = {
     "ghcnd-inventory.txt": f"{NOAA_BASE}/ghcnd-inventory.txt",
     "ghcnd-countries.txt": f"{NOAA_BASE}/ghcnd-countries.txt",
     "readme.txt": f"{NOAA_BASE}/readme.txt",
+    # fichier BINAIRE (PDF) : données non textuelles stockées aussi dans HDFS
+    "GHCND_documentation.pdf":
+        "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/doc/GHCND_documentation.pdf",
 }
 
 TIMEOUT = 180
