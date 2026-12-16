@@ -276,9 +276,9 @@ elif page == "⚡ Météo temps réel (Kafka)":
                           labels={"value": "°C", "fenetre_debut": "fenêtre"})
             st.plotly_chart(fig, use_container_width=True)
 
-# === 4. météo × énergie
-elif page == "🔌 Météo x Énergie (France)":
-    st.title("🔌 Météo x consommation électrique — France")
+# ================================================== 4. météo × énergie
+elif page == "🔌 Météo × Énergie (France)":
+    st.title("🔌 Météo × consommation électrique — France")
     st.caption("RTE éCO2mix national consolidé/définitif (data.gouv.fr) joint par Spark "
                "aux températures journalières des stations GHCN de France métropolitaine. "
                "Agrégats : MongoDB `energie` · couche gold : HDFS "
@@ -295,7 +295,7 @@ elif page == "🔌 Météo x Énergie (France)":
     cg = df("energie_correlation_globale", db=energie)
     th = df("energie_thermosensibilite", db=energie)
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Jours appariés météo x énergie", f"{len(j):,}")
+    c1.metric("Jours appariés météo × énergie", f"{len(j):,}")
     c2.metric("Période", f"{j['date'].min():%Y} → {j['date'].max():%Y}")
     if not cg.empty:
         c3.metric("Corrélation conso ↔ température",
@@ -311,7 +311,7 @@ elif page == "🔌 Météo x Énergie (France)":
                                   "Séries temporelles", "Mix & CO₂",
                                   "🤖 Modèle IA & simulateur"])
 
-    # --- corrélation
+    # ---------------------------------------------------- corrélation
     with t1:
         couleur = st.radio("Colorer par", ["saison", "jour_semaine", "annee"],
                            horizontal=True)
