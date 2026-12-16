@@ -7,7 +7,10 @@ fetch_load.py — appelé par init.sh (conteneur `init`).
 2. Copie les fichiers BRUTS dans HDFS via l'API REST WebHDFS :
        /raw/meta/...   (stations, inventaire, pays, readme)
        /raw/dly/...    (1 fichier .dly par station, ~4,4 Go)
-3. Crée les répertoires applicatifs HDFS et pose le flag /raw/_READY.
+3. Télécharge le CSV BRUT éCO2mix national (RTE / data.gouv.fr,
+   « Données éCO2mix nationales consolidées et définitives ») et le copie
+   dans HDFS /raw/energie/ — consommation électrique France au pas 30 min.
+4. Crée les répertoires applicatifs HDFS et pose le flag /raw/_READY.
 """
 import os
 import sys
@@ -32,6 +35,15 @@ META_FILES = {
     "GHCND_documentation.pdf":
         "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/doc/GHCND_documentation.pdf",
 }
+
+# Données éCO2mix nationales consolidées et définitives (data.gouv.fr)
+# https://www.data.gouv.fr/datasets/donnees-eco2mix-nationales-consolidees-et-definitives
+# ressource CSV servie par l'ODRE (OpenData Réseaux Énergies), séparateur `;`
+ECO2MIX_URL = os.environ.get(
+    "ECO2MIX_URL",
+    "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/"
+    "eco2mix-national-cons-def/exports/csv?delimiter=%3B")
+ECO2MIX_FILE = "eco2mix-national-cons-def.csv"
 
 TIMEOUT = 180
 RETRIES = 5
@@ -112,8 +124,10 @@ def download(url: str, dest: str) -> int:
 def main() -> int:
     meta_dir = os.path.join(RAW_DIR, "meta")
     dly_dir = os.path.join(RAW_DIR, "dly")
+    energie_dir = os.path.join(RAW_DIR, "energie")
     os.makedirs(meta_dir, exist_ok=True)
     os.makedirs(dly_dir, exist_ok=True)
+    os.makedirs(energie_dir, exist_ok=True)
 
     # ------------------------------------------------------------------ meta
     print(f"[1/4] Métadonnées NOAA -> {meta_dir}", flush=True)
@@ -152,16 +166,29 @@ def main() -> int:
     print(f"[2/4] téléchargement terminé: {human(total)} en {time.time()-t0:.0f}s",
           flush=True)
 
+    # ------------------------------------------- éCO2mix (énergie France)
+    eco_dest = os.path.join(energie_dir, ECO2MIX_FILE)
+    print(f"[2b/4] éCO2mix national (RTE, data.gouv.fr) -> {eco_dest}", flush=True)
+    if os.path.exists(eco_dest) and os.path.getsize(eco_dest) > 0:
+        print(f"  (déjà présent) {ECO2MIX_FILE}", flush=True)
+        total += os.path.getsize(eco_dest)
+    else:
+        size = download(ECO2MIX_URL, eco_dest)
+        total += size
+        print(f"  {ECO2MIX_FILE}: {human(size)}", flush=True)
+
     # ---------------------------------------------------------- upload HDFS
     print(f"[3/4] Copie des fichiers BRUTS vers HDFS via WebHDFS ({WEBHDFS_URL})",
           flush=True)
-    for d in ("/raw/dly", "/raw/meta", "/results", "/streaming", "/checkpoints"):
+    for d in ("/raw/dly", "/raw/meta", "/raw/energie", "/results", "/models",
+              "/streaming", "/checkpoints"):
         hdfs_makedirs(d)
 
     jobs = [(os.path.join(meta_dir, name), f"/raw/meta/{name}")
             for name in META_FILES]
     jobs += [(os.path.join(dly_dir, f"{sid}.dly"), f"/raw/dly/{sid}.dly")
              for sid in stations]
+    jobs.append((eco_dest, f"/raw/energie/{ECO2MIX_FILE}"))
 
     def up_one(job):
         loc, rem = job
